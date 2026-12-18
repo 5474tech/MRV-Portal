@@ -23,3 +23,14 @@
 !/pprp/static/leaflet/LICENSE
 !/pprp/grm_files/
 !/pprp/grm_files/fields.json
+!/workspace.py
+!/desktop_mrv.py
+!/mrv_window.py
+!/field_export.py
+!/Update-Field.cmd
+!/portal_export.py
+!/Update-Portal.cmd
+!/MRV.ico
+!/Backup-MRV.cmd
+!/restore_mrv.py
+!/Setup-Laptop-Baru.cmd

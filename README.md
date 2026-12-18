@@ -11,3 +11,6 @@ Use a Python host with a persistent local disk and TLS reverse proxy. Run one in
 3. Set SECRET_KEY to a stable random secret of 32 or more characters and PPRP_ADMIN_PASSWORD to a unique secret of at least 16 characters using host secrets. The password only initializes an empty users table. Restored accounts keep their passwords.
 4. Start with `python pprp/serve.py`. Default bind is 127.0.0.1 on PORT or 5051. Set HOST to 0.0.0.0 only inside a private network behind the HTTPS proxy. Check /login over HTTPS. Secure cookies require HTTPS.
 5. Verify restored counts and templates before switching users over. Keep the live database outside sync folders. Restrict private backup access to authorized staff. Never commit data or secrets.
+
+## Windows desktop
+For a new laptop, use Setup-Laptop-Baru.cmd from the private OneDrive Deploy folder alongside the base archive MRV-Portal-ceba906.zip and the sibling Backup-Sulit directory. It restores the latest backup into a new workspace and installs PySide6. Existing workspaces keep their database. The Desktop shortcut starts workspace.py with pythonw. Backup-MRV.cmd makes a verified private snapshot. The export scripts write mobile summaries to OneDrive. Keep these files private.
