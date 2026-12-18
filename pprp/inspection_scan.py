@@ -1,4 +1,8 @@
-﻿"""Local recognition of EP-F-PSM06-4 inspection scans."""
+﻿if __package__:
+    from .storage import DATA
+else:
+    from storage import DATA
+"""Local recognition of EP-F-PSM06-4 inspection scans."""
 import io
 import re
 import threading
@@ -119,8 +123,8 @@ def register_scans(app,db,page,options,results):
     def blank_inspection():
         from pathlib import Path
         writer()
-        if not Path(__file__).with_name('inspection-template.docx').exists(): abort(404,'Private template not installed.')
-        return send_file(Path(__file__).with_name('inspection-template.docx'),as_attachment=True,
+        if not (DATA / 'inspection-template.docx').exists(): abort(404,'Private template not installed.')
+        return send_file((DATA / 'inspection-template.docx'),as_attachment=True,
                          download_name='EP-F-PSM06-4 Equipment Inspection Form Rev.01.docx')
 
     @app.get('/assets/scan')

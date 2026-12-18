@@ -1,3 +1,7 @@
+if __package__:
+    from .storage import DATA
+else:
+    from storage import DATA
 import csv
 import io
 import math
@@ -20,7 +24,7 @@ def register_modules(app, db, base, periods, current_period):
             primary key(point,dt))""")
 
     from pathlib import Path
-    maps_ready=all(Path(__file__).with_name(f).is_file() for f in ('project.json','jps.json'))
+    maps_ready=all((DATA / f).is_file() for f in ('project.json','jps.json'))
 
     with db() as c:
         piezo.schema(c)
@@ -35,19 +39,21 @@ def register_modules(app, db, base, periods, current_period):
 
     @app.get('/project-map/jps')
     def jps_data():
+        if not maps_ready: abort(404)
         from flask import send_file
         from pathlib import Path
-        return send_file(Path(__file__).with_name('jps.json'),mimetype='application/json')
+        return send_file((DATA / 'jps.json'),mimetype='application/json')
 
     @app.get('/project-map/data')
     def project_data():
+        if not maps_ready: abort(404)
         from flask import send_file
         from pathlib import Path
         import json
         from flask import jsonify
         mr=current_period()
         if mr not in periods:abort(400)
-        bundle=json.loads(Path(__file__).with_name('project.json').read_text(encoding='utf8'))
+        bundle=json.loads((DATA / 'project.json').read_text(encoding='utf8'))
         with db() as c:
             piezo.add_map_features(bundle,piezo.stations(c,*periods[mr]),mr)
         response=jsonify(bundle)

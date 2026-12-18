@@ -1,3 +1,7 @@
+if __package__:
+    from .storage import DATA
+else:
+    from storage import DATA
 from flask import flash
 if __package__:
  from .logger_csv import LOGGERS, import_logger
@@ -7,7 +11,7 @@ from flask import Flask,request,session,redirect,render_template_string,abort,Re
 import sqlite3,os,secrets,csv,io
 from functools import lru_cache
 from pathlib import Path
-DATABASE = Path(__file__).resolve().with_name('weather.db')
+DATABASE = DATA / 'weather.db'
 from werkzeug.security import generate_password_hash,check_password_hash
 app=Flask(__name__); app.secret_key=os.environ.get('SECRET_KEY') or secrets.token_hex(32)
 @app.context_processor
@@ -23,7 +27,9 @@ def db():
 with db() as c:
  c.execute('create table if not exists users(name text primary key, password text, role text)');c.execute('create table if not exists audit(dt text default current_timestamp, actor text, action text)')
  if not c.execute('select 1 from users').fetchone():
-  p=secrets.token_urlsafe(12);c.execute('insert into users values(?,?,?)',('admin',generate_password_hash(p),'admin'));print('Initial admin password:',p,flush=True)
+  p=os.getenv('PPRP_ADMIN_PASSWORD') or secrets.token_urlsafe(12)
+  c.execute('insert into users values(?,?,?)',('admin',generate_password_hash(p),'admin'))
+  if not os.getenv('PPRP_ADMIN_PASSWORD'): print('Initial admin password:',p,flush=True)
 ST=['Simpai','Bukit Bangkong']
 LEGACY_STATION='Tg Medang & Bkt Bangkong'
 with db() as c:

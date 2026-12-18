@@ -1,10 +1,14 @@
+if __package__:
+    from .storage import DATA
+else:
+    from storage import DATA
 from datetime import date
 from pathlib import Path
 import io
 from docx import Document
 from docx.shared import Pt
 
-ROOT=Path(__file__).resolve().parent/'grm_files'
+ROOT=DATA/'grm_files'
 STAGES={'':'Intake / assessment','Ineligible':'Ineligible','Stage 1':'Stage 1 · Amicable resolution',
         'Stage 2':'Stage 2 · Mediation','Stage 3':'Stage 3 · Arbitration / legal action'}
 LETTERS={

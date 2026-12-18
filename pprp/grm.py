@@ -1,4 +1,8 @@
 if __package__:
+    from .storage import DATA
+else:
+    from storage import DATA
+if __package__:
     from .grm_documents import available, generate, STAGES, letter
 else:
     from grm_documents import available, generate, STAGES, letter
@@ -12,8 +16,9 @@ from pathlib import Path
 
 from flask import abort, flash, redirect, request, send_file, session, url_for
 
-FILES = Path(__file__).resolve().parent / 'grm_files'
-FIELDS = json.loads((FILES / 'fields.json').read_text()) + ['Village / agency (verified)', 'Reporting channel', 'GRM stage',
+FILES = DATA / 'grm_files'
+FILES.mkdir(exist_ok=True)
+FIELDS = json.loads((Path(__file__).resolve().parent / 'grm_files' / 'fields.json').read_text()) + ['Village / agency (verified)', 'Reporting channel', 'GRM stage',
     'Received by', 'Verified postal address', 'Team contact', 'Mediator name and contact',
     'Agreed process, venue and reference', 'Approved signatory']
 GROUPS = [('Registration',0,10),('Acknowledgement',10,12),('Investigation (for eligible grievances only)',12,20),
