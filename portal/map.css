@@ -1,0 +1,27 @@
+﻿.geo{display:grid;grid-template-columns:282px minmax(0,1fr);gap:14px}
+.geo aside,.geo-body{background:#091b16;border:1px solid #24533e;border-radius:12px;overflow:hidden}
+.geo aside{padding:16px}.geo h2{font-size:16px}.geo h2:nth-of-type(2){margin-top:18px}
+.geo aside input[type=search],.geo aside select{width:100%;margin:4px 0}
+.geo aside input[type=checkbox]{accent-color:#45f79b;margin:0 6px 0 0;width:16px;height:16px}
+.geo aside label{font-size:13px;cursor:pointer}
+#geo-layers label,.geo .base{display:flex;align-items:center;padding:9px 0;border-bottom:1px solid #193c30}
+#geo-layers i{width:10px;height:10px;flex-shrink:0;margin-right:7px;border-radius:50%}
+#geo-layers b{margin-left:auto;color:#c2d9cf;font:12px Consolas,monospace}
+.geo .base{color:#b7cec4;margin:6px 0 12px}
+#extent{width:100%}
+#matches{max-height:165px;overflow:auto}
+#matches button{display:block;width:100%;background:transparent;color:#b8ead2;border:0;border-bottom:1px solid #1f4736;box-shadow:none;font:12px system-ui;text-align:left;padding:8px 4px}
+#matches button:hover{background:#163e30}
+.geo-body{display:flex;flex-direction:column}
+#map{isolation:isolate;min-height:580px;flex:1;background-color:#0a211e;background-image:linear-gradient(#4180681e 1px,transparent 1px),linear-gradient(90deg,#4180681e 1px,transparent 1px);background-size:36px 36px;color:#142922}
+.geo-bar{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font:12px Consolas,monospace;color:#b8ddce;padding:12px}
+#map .leaflet-control-zoom a,#map .leaflet-control-attribution a,#map .leaflet-popup a{color:#08503d}
+#map .leaflet-popup-content{font:13px/1.45 system-ui;overflow-wrap:anywhere}
+#map .leaflet-popup-content b{display:block;color:#0a6352;font-size:16px}
+#map .leaflet-popup-content div{padding:3px 0;border-top:1px solid #dbe4e0}
+#map .leaflet-tooltip{background:#09261f;color:#edfff5;border:1px solid #48715c;box-shadow:none;font-weight:600}
+#map .leaflet-control-scale-line{color:#11251d}
+@media(max-width:850px){.geo{display:flex;flex-direction:column}.geo-body{order:-1}#map{min-height:440px;height:58vh;flex:none}#geo-layers{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
+@media(max-width:480px){#geo-layers{display:block}}
+.geo .jps-note{font-size:12px;line-height:1.5;margin:10px 0 0}#geo-layers label:nth-last-child(-n+2) i{outline:1px solid #b4d9d5;outline-offset:2px}
+.geo-symbol{filter:drop-shadow(0 0 1.4px #031216)}.geo-symbol.WL{filter:drop-shadow(0 0 1px black)}

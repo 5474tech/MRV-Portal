@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="console.css"><link rel="stylesheet" href="leaflet/leaflet.css"><link rel="stylesheet" href="map.css"><style>body{padding:0}#map{min-height:300px;height:48vh}input,select{font-size:16px}</style><div class="geo" data-mode="project">
+<aside>
+<label for="basemap">Basemap</label>
+<select id="basemap">
+<option value="local">Dark grid / offline</option>
+<option value="2016">Sentinel-2 Cloudless 2016</option>
+<option value="2025">Sentinel-2 Cloudless 2025</option>
+<option value="osm">OpenStreetMap</option>
+</select>
+<div id="eox-note" hidden><small>2025 imagery: CC BY-NC-SA 4.0. Commercial use requires an <a href="https://cloudless.eox.at/documentation/license" target="_blank" rel="noopener noreferrer">EOX licence</a>.</small></div>
+<p id="base-status" role="status" class="jps-note"></p>
+<h2>Layers</h2>
+
+
+<small>Logger = recorded in inventory or observed in this MR. Manual = other manual points. Check popups for discrepancies.</small>
+
+<div id="geo-layers"></div>
+
+<p class="jps-note"><a href="https://publicinfobanjir.water.gov.my/" target="_blank" rel="noopener noreferrer">JPS Public InfoBanjir</a> / 18 Dec 2026<br>
+Station locations within 15 km of the project. Circle = rain. Triangle = water level. Combined symbols indicate both. Locations only, not live readings.</p>
+
+
+
+<button id="extent">Fit visible layers</button>
+<h2>Find a location</h2>
+<input type="search" id="find" aria-label="Search map features" placeholder="ID, village, river or sector">
+<div id="matches"></div>
+</aside>
+<div class="geo-body">
+<div id="map" aria-label="Map" role="region"></div>
+<div class="geo-bar"><span id="map-state" role="status">Loading layers…</span><span id="coords"></span></div>
+</div>
+</div><script src="leaflet/leaflet.js"></script><script src="map.js"></script>
