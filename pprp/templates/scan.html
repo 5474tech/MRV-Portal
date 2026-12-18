@@ -1,0 +1,26 @@
+<style>
+#dropzone{display:block;padding:22px;border:2px dashed #389e72;border-radius:10px;background:#0e291e;margin-bottom:15px;cursor:pointer}
+#dropzone.drag{border-color:#67ffb0;background:#204b38}
+#dropzone input{display:block;margin:12px 0}
+#scan-view{width:100%;height:460px;object-fit:contain;border:0;background:#05100b}
+#scan-status{color:#ffd591;margin:12px 0}
+#asset-edit .review{display:flex;align-items:center;margin:14px 0}
+#asset-edit .review input{width:auto}
+#asset-edit select[name=target]{max-width:100%}
+#asset-edit .case-save button:disabled{opacity:.45;cursor:wait}
+</style>
+<p><a href="/assets/inspection-template">Download blank inspection form ? Rev.01 (Word)</a></p>
+<input type="hidden" name="scanned" value="1">
+<label id="dropzone"><strong>Drop your completed EP-F-PSM06-4 Rev.01 here or choose a file</strong>
+<input type="file" name="scan" accept=".pdf,.jpg,.jpeg,.png" required>
+One form · PDF (up to 3 pages), JPG or PNG · 15 MB max. Use a straight, well-lit scan with clear block letters.</label>
+<div id="preview"></div>
+<p id="scan-status" role="status">Local OCR · Review handwritten text, dates and boxes before saving. Nothing is saved on upload.</p>
+<details><summary>Detected text</summary><pre id="recognised" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
+<label>Match to registered asset<select name="target" required>
+<option value="">Select asset</option>
+{% for item in items %}<option value="{{item.id}}">{{item.code or 'ID pending'}} · {{item.serial}} · {{item.name}} {{item.logger_id}}</option>{% endfor %}
+</select></label>
+<label class="review"><input type="checkbox" name="review" value="yes" required>I checked the asset, date, handwritten entries and inspection result against the original.</label>
+<script id="scan-items" type="application/json">{{ items|tojson }}</script>
+<script src="/static/scan.js"></script>

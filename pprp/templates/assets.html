@@ -1,0 +1,132 @@
+{% set write=request.role in ('admin','editor') %}
+{% set inspect=asset_mode=='inspect' %}
+{% set labels={'number':'Inspection no.','location':'Status / location','unit':'Unit using asset','condition':'Condition','battery':'Uses battery','software':'Software condition','cable':'Cable available','cable_state':'Cable condition','place':'Site / room'} %}
+{% macro choice(k) %}
+<label>{{labels[k]}}<select name="{{k}}" {% if inspect and k=='condition' %}required{% endif %}>
+<option value="">Unconfirmed</option>
+{% for v in options[k] %}<option {% if a[k]==v %}selected{% endif %}>{{v}}</option>{% endfor %}
+</select></label>
+{% endmacro %}
+{% for msg in get_flashed_messages() %}<p role="status">{{msg}}</p>{% endfor %}
+{% if asset_mode=='register' %}
+<h1>MRV Assets</h1>
+<p>Asset register · Year-end inspection &amp; audit</p>
+<div class="tiles">
+{% for name,count in [('Total assets',rows|length),('Inspected · '~year,rows|selectattr('outcome')|list|length),('Pending',rows|selectattr('audit','equalto','Pending')|list|length),('Follow-up / fail',rows|selectattr('audit','in',['Follow-up required','Fail'])|list|length)] %}
+<div class="tile"><small>{{name}}</small><b>{{count}}</b></div>
+{% endfor %}</div>
+<form method="get" class="filters">
+<label>Audit year<input name="year" type="number" value="{{year}}" min="1900" max="9999" required></label><button>View year</button>
+{% if write %}<a class="new-asset" href="/assets/0">+ New asset</a><a href="/assets/scan">Upload inspection form</a>{% endif %}
+<button type="button" id="pending">Pending inspections</button>
+</form>
+{% if unmatched %}
+<details class="panel"><summary>Logger serials outside the register ({{unmatched|length}})</summary>
+<p>Source: mrv asset logger.pdf. No asset number or logger ID supplied.</p>
+{% for row in unmatched %}<div>{{row.position}} / {{row.serial}} / {{row.sector}}</div>{% endfor %}</details>
+{% endif %}
+<section class="asset-list">
+<div class="asset-filters">
+<input id="asset-search" type="search" placeholder="Item, logger ID, serial, site…" aria-label="Find asset">
+{% for k,title in [('location','All locations'),('unit','All units'),('condition','All conditions'),('audit','All audit results')] %}
+<select data-filter="{{k}}" aria-label="{{title}}"><option value="">{{title}}</option>
+{% for v in (['Pending','Not due']+results|list if k=='audit' else options[k]|list+['Unconfirmed']) %}<option>{{v}}</option>{% endfor %}</select>
+{% endfor %}
+<button type="button" id="clear-assets">Reset</button></div>
+<p id="asset-count" role="status"></p>
+<div class="scroll"><table><thead><tr><th>Asset / serial</th><th>Logger ID</th><th>Item &amp; remarks</th><th>Status / site</th><th>Unit</th><th>Purchased</th><th>Condition</th><th>Battery changed</th><th>Audit {{year}}</th>{% if write %}<th>Action</th>{% endif %}</tr></thead>
+<tbody id="asset-rows">{% for r in rows %}
+<tr data-location="{{r.location or 'Unconfirmed'}}" data-unit="{{r.unit or 'Unconfirmed'}}" data-condition="{{r.condition or 'Unconfirmed'}}" data-audit="{{r.audit}}">
+<td><a href="/assets/{{r.id}}">{{r.code or r.serial}}</a><br><small>{{r.serial if r.code else 'ID pending'}}</small></td>
+<td>{{r.logger_id or ('Pending' if r.raw_id else '-')}}{% if r.raw_id and not r.logger_id %}<br><small>PDF: {{r.raw_id}}</small>{% endif %}</td>
+<td>{{r.name}}<br><small>{{r.remarks|truncate(64)}}</small></td>
+<td>{{r.location or '—'}}<br><small>{{r.place}}</small></td><td>{{r.unit or '—'}}</td><td>{{r.purchase or '—'}}</td>
+<td>{{r.condition or '—'}}</td><td>{{r.changed or '—'}}</td><td>{{r.audit}}</td>
+{% if write %}<td><a href="/assets/{{r.id}}/inspect">Inspect</a></td>{% endif %}</tr>
+{% endfor %}</tbody></table></div>
+<small>— Unconfirmed. PDF received dates are kept separately from purchase dates. Audit results use the latest inspection in the selected year.</small>
+</section>
+<script>
+const filters=[...document.querySelectorAll('[data-filter]')],search=document.getElementById('asset-search');
+function updateAssets(){
+ let count=0;
+ for(const row of document.getElementById('asset-rows').rows){
+  row.hidden=!row.textContent.toLowerCase().includes(search.value.trim().toLowerCase())||filters.some(f=>f.value&&f.value!==row.dataset[f.dataset.filter]);
+  if(!row.hidden) count++;
+ }
+ document.getElementById('asset-count').textContent=count+' assets shown';
+}
+filters.forEach(f=>f.onchange=updateAssets);search.oninput=updateAssets;
+document.getElementById('pending').onclick=()=>{filters.at(-1).value='Pending';updateAssets()};
+document.getElementById('clear-assets').onclick=()=>{filters.forEach(f=>f.value='');search.value='';updateAssets()};
+updateAssets();
+</script>
+{% else %}
+<a href="/assets">← MRV Assets</a>
+<h1>{{'Inspection & audit' if inspect else a.name or 'New asset'}}</h1>
+{% if key %}<p>{{a.code or 'ID pending'}} · {{a.name}} · {{a.serial or 'No serial'}}{% if a.logger_id %} / Logger {{a.logger_id}}{% endif %}
+{% if write and not inspect %} · <a href="/assets/{{key}}/inspect">+ Record inspection</a>{% endif %}</p>{% endif %}
+{% if error %}<p role="alert">{{error}}</p>{% endif %}
+{% if inspect and not scan %}<p><a href="/assets/scan?asset={{key}}">Upload inspection form</a></p>{% endif %}
+<form method="post" enctype="multipart/form-data" action="{{request.path}}" class="case case-editor" id="asset-edit">
+<input type="hidden" name="csrf" value="{{session.csrf}}"><input type="hidden" name="version" value="{{a.version or 0}}">
+{% if scan %}{% include 'scan.html' %}{% endif %}
+<fieldset class="asset-fields" {% if not write %}disabled{% endif %}>
+{% if inspect %}
+<legend>Year-end inspection · Audit year follows the inspection date</legend>
+<label>Inspection no.<input name="number" value="{{request.form.get('number','')}}"></label>
+<label>Inspection date<input type="date" name="inspected" required max="{{today}}" value="{{request.form.get('inspected','' if scan else today)}}"></label>
+<label>Inspected by<input name="officer" required value="{{request.form.get('officer','')}}"></label>
+<label>Audit result<select name="result" required><option value="">Select result</option>{% for result in results %}<option {% if request.form.get('result')==result %}selected{% endif %}>{{result}}</option>{% endfor %}</select></label>
+<label class="wide">Findings / follow-up actions<textarea name="notes" rows="3">{{request.form.get('notes','')}}</textarea></label>
+{% else %}
+<legend>Asset details</legend>
+<label>Asset number<input name="code" value="{{a.code or ''}}"></label>
+<label>Item name<input name="name" required value="{{a.name}}"></label>
+<label>Serial number<input name="serial" value="{{a.serial}}"></label>
+<label>Logger ID<input name="logger_id" value="{{a.logger_id}}" placeholder="If applicable">
+{% if logger_source %}<small>PDF row {{logger_source.position}} / {{logger_source.raw_id or 'ID pending'}} / {{logger_source.sector}} {{logger_source.piezo}}</small>{% endif %}</label>
+<label>Date of purchase<input type="date" name="purchase" max="{{today}}" value="{{a.purchase}}"></label>
+<label>Date received<input type="date" name="received" max="{{today}}" value="{{a.received}}"></label>
+<label class="wide">Remarks<textarea name="remarks" rows="2">{{a.remarks}}</textarea></label>
+{% endif %}
+{{choice('location')}}<label>Site / room<input name="place" value="{{a.place}}"></label>
+{{choice('unit')}}{{choice('condition')}}{{choice('battery')}}
+<label id="replacement">New battery replacement date<input type="date" name="changed" max="{{today}}" value="{{request.form.get('changed','')}}"></label>
+</fieldset>
+<fieldset class="asset-fields" {% if not write %}disabled{% endif %}><legend>Software &amp; cable · ROG and other devices</legend>
+{{choice('software')}}{{choice('cable')}}{{choice('cable_state')}}
+</fieldset>
+{% if a.source_page %}<p>mrv assets.pdf · Page {{a.source_page}} · Row {{a.source_row}}{% if a.cost %} · RM {{a.cost}}{% endif %}</p>{% endif %}
+{% if write %}<div class="case-save"><button type="button" id="asset-save">{{'Save inspection' if inspect else 'Save asset'}}</button><a href="/assets">Cancel</a></div>{% endif %}
+</form>
+{% if write %}
+<script>
+const form=document.getElementById('asset-edit'),fields=form.elements;
+function sync(){
+ fields.changed.disabled=fields.battery.value!=='Yes';
+ fields.cable_state.disabled=fields.cable.value!=='Present';
+}
+fields.battery.onchange=fields.cable.onchange=sync;sync();
+form.onsubmit=e=>e.preventDefault();
+{% if scan %}
+setupScan(form,sync);
+{% else %}
+document.getElementById('asset-save').onclick=()=>{
+ if(!form.reportValidity()||!confirm('Save this {{ "inspection" if inspect else "asset" }}?'))return;
+ const flag=document.createElement('input');flag.type='hidden';flag.name='intent';flag.value='save';form.append(flag);
+ HTMLFormElement.prototype.submit.call(form);flag.remove();
+};
+{% endif %}
+</script>
+{% endif %}
+{% if key %}
+<section><h2>Battery replacement history</h2>
+{% for b in batteries %}<p>{{b.changed}} · Recorded by {{b.actor}}</p>{% else %}<p>No replacements recorded.</p>{% endfor %}</section>
+<section><h2>Inspection &amp; audit history</h2>
+{% for h in history %}<details><summary>{{h.inspected}} · {{h.result}} · {{h.officer}}</summary>
+<p>{{h.notes}}</p><div class="scroll"><table>{% for k,v in h.info.items() %}<tr><th>{{labels[k]}}</th><td>{{v or '—'}}</td></tr>{% endfor %}</table></div>
+{% if write and h.attached %}<p><a href="/assets/inspection/{{h.id}}/original">Download original form</a></p>{% endif %}
+<small>Recorded by {{h.actor}}</small></details>{% else %}<p>No inspections recorded.</p>{% endfor %}</section>
+{% endif %}
+{% endif %}

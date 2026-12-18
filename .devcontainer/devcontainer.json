@@ -1,0 +1,7 @@
+{
+  "name": "PPRP MRV private preview",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
+  "postCreateCommand": "python -m pip install -r pprp/requirements.txt",
+  "forwardPorts": [5051],
+  "portsAttributes": {"5051": {"label":"PPRP MRV", "onAutoForward":"notify"}}
+}

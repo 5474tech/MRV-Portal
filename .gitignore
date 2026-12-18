@@ -1,0 +1,25 @@
+# Allow only reviewed application source and public UI dependencies.
+*
+!/.gitignore
+!/README.md
+!/Start-PPRP.cmd
+!/.devcontainer/
+!/.devcontainer/devcontainer.json
+!/pprp/
+!/pprp/*.py
+/pprp/import_assets.py
+/pprp/test_modules.py
+!/pprp/requirements.txt
+!/pprp/templates/
+!/pprp/templates/*.html
+!/pprp/static/
+!/pprp/static/*.js
+!/pprp/static/*.css
+!/pprp/static/logger-template.csv
+!/pprp/static/piezometer.csv
+!/pprp/static/leaflet/
+!/pprp/static/leaflet/leaflet.js
+!/pprp/static/leaflet/leaflet.css
+!/pprp/static/leaflet/LICENSE
+!/pprp/grm_files/
+!/pprp/grm_files/fields.json

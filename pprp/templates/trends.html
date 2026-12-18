@@ -1,0 +1,48 @@
+<section class="trends">
+<style>
+.trends h2{margin:0 0 8px}.trends h3{font-size:16px;margin:24px 0 4px}
+.trends svg{display:block;width:100%;font:12px Consolas,monospace;fill:#a1beb5}
+.trends circle:hover,.trends rect:hover{stroke:#fff;stroke-width:2}
+.key{display:inline-flex;align-items:center;gap:7px;margin:6px 20px 0 0}
+.key i{width:14px;height:10px;border-radius:3px}
+</style>
+<h2>Monthly trends</h2>
+{% if monthly %}
+<small>Observed values, including partial months. Gaps indicate missing data. Hover for values.</small><br>
+{% for station,color in series %}<span class="key"><i style="background:{{color}}"></i>{{station}}</span>{% endfor %}
+{% for title,unit,low,high,lines in charts %}
+<h3>{{title}} ({{unit}})</h3>
+<div class="scroll">
+{% set width = [months|length*64,800]|max %}
+{% set step = width / months|length %}
+<svg viewBox="0 0 {{width+76}} 218" style="min-width:{{width+76}}px" role="img" aria-label="{{title}} by month and monitoring point">
+{% for i in range(5) %}
+<text x="52" y="{{20+40*i}}" text-anchor="end">{{'%g'|format(high-i*(high-low)/4)}}</text>
+<path d="M60 {{16+40*i}} h{{width}}" stroke="#25443a"/>
+{% endfor %}
+{% for label in months %}
+<text text-anchor="middle" x="{{60+(loop.index0+0.5)*step}}" y="201">{{label}}</text>
+{% endfor %}
+{% set rain = loop.first and not piezo %}
+{% for station,color,values in lines %}
+{% set offset = (loop.index0-(lines|length-1)/2)*19 %}
+{% for value in values %}
+{% if value is not none %}
+{% set x = 60+(loop.index0+0.5)*step %}
+{% set y = 16+160*(high-value)/(high-low) %}
+{% set tip = station ~ ' · ' ~ months[loop.index0] ~ ' · ' ~ value ~ ' ' ~ unit %}
+{% if rain %}
+<rect x="{{x+offset-8}}" y="{{y}}" width="16" height="{{[176-y,1]|max}}" fill="{{color}}" rx="2"><title>{{tip}}</title></rect>
+{% else %}
+{% if loop.index0 and loop.previtem is not none %}
+<line x1="{{x-step}}" y1="{{16+160*(high-loop.previtem)/(high-low)}}" x2="{{x}}" y2="{{y}}" stroke="{{color}}" stroke-width="2.5"/>
+{% endif %}
+<circle cx="{{x}}" cy="{{y}}" r="4" fill="{{color}}"><title>{{tip}}</title></circle>
+{% endif %}
+{% endif %}
+{% endfor %}
+{% endfor %}
+</svg></div>
+{% endfor %}
+{% else %}<p>No observations for this period.</p>{% endif %}
+</section>

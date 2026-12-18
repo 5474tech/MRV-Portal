@@ -1,0 +1,157 @@
+{% if request.endpoint=='grm_case' %}
+<a href="/grm">← GRM</a>
+<h1>{{fields[0] or 'New grievance'}}</h1>
+{% if error %}<p role="alert">{{error}}</p>{% endif %}
+{% set messages=get_flashed_messages() %}{% for message in messages %}<p role="status">{{message}}</p>{% endfor %}
+{% if key and not error and preview %}
+<section class="drafts"><h2>Case documents</h2>
+<p>Word drafts from the saved record. Review all bracketed fields before signing. No correspondence has been sent.</p>
+<div class="periods">{% for kind,title in drafts.items() %}
+<a href="{{url_for('case_document',key=key,kind=kind)}}" {% if loop.first %}class="primary-doc"{% endif %}>&darr; {{title}}</a>
+{% endfor %}</div>
+<details {% if messages %}open{% endif %}><summary>Preview &middot; {{drafts.values()|first}}</summary>
+<div class="letter-preview">{% for paragraph in preview %}<p>{{paragraph}}</p>{% endfor %}</div></details></section>
+{% endif %}
+<form method="post" action="{{request.path}}" class="case case-editor">
+<input type="hidden" name="csrf" value="{{session.csrf}}"><input type="hidden" name="version" value="{{version}}">
+<div class="case-top">
+{% for i in [0,2,1,33] %}
+<label>{{labels[i]}}{% if i!=33 %} *{% endif %}
+{% if i==33 %}
+<select name="f33">
+{% for code,name in stages.items() %}<option value="{{code}}" {% if fields[i]==code %}selected{% endif %}>{{name}}</option>{% endfor %}
+{% if fields[i] not in stages %}<option selected>{{fields[i]}}</option>{% endif %}
+</select>
+{% else %}
+<input name="f{{i}}" type="{{'date' if i==2 else 'text'}}" required value="{{fields[i]}}" {% if i==1 %}pattern="[Oo]pen.*|[Cc]losed.*" list="statuses"{% endif %}>
+{% endif %}</label>
+{% endfor %}
+</div>
+<small>Save the case to prepare the acknowledgement. Choose a stage only after assessment. Set status to Closed for the closing letter and feedback form.</small>
+{% for group,first,last in groups %}
+<details class="case-panel" {% if loop.first %}open{% endif %}>
+<summary>{{loop.index}} &middot; {{group}}</summary>
+<div class="field-grid">
+{% for i in range(first,last) if i not in [0,1,2,33] %}
+<label class="{{'wide' if i in [7,8,9,15,17,21] else ''}}">{{labels[i]}}{% if i in [5,7] %} *{% endif %}
+{% if i==32 %}
+<select name="f32"><option value="">Unconfirmed</option>{% for option in ['GRM box','Hotline','Other'] %}<option {% if fields[i]==option %}selected{% endif %}>{{option}}</option>{% endfor %}</select>
+{% elif i==5 %}
+<input name="f5" required value="{{fields[i]}}" placeholder="Letter, hotline, GRM box">
+{% else %}
+<textarea name="f{{i}}" rows="{{3 if i in [8,9,15,17,21] else 2}}" {% if i==7 %}required{% endif %}>{{fields[i]}}</textarea>
+{% endif %}</label>
+{% endfor %}
+</div></details>
+{% endfor %}
+<datalist id="statuses"><option value="Open"><option value="Closed"></datalist>
+<div class="case-save"><button type="button" id="save-case">{{'Save changes' if key else 'Save & prepare acknowledgement'}}</button> <a href="/grm">Back to register</a></div>
+</form>
+<script>
+const caseForm=document.querySelector('.case-editor');
+caseForm.addEventListener('invalid',event=>{
+ const panel=event.target.closest('details');
+ if(panel) panel.open=true;
+},true);
+caseForm.addEventListener('keydown',event=>{
+ if(event.key==='Enter' && event.target.tagName==='INPUT' && !event.isComposing) event.preventDefault();
+});
+caseForm.addEventListener('submit',event=>event.preventDefault());
+document.getElementById('save-case').addEventListener('click',()=>{
+ if(!caseForm.reportValidity()) return;
+ const ref=caseForm.elements.f0.value.trim();
+ if(!window.confirm('Save case '+ref+' to the grievance register?')) return;
+ const intent=document.createElement('input');
+ intent.type='hidden';
+ intent.name='confirmed_save';
+ intent.value='yes';
+ caseForm.append(intent);
+ HTMLFormElement.prototype.submit.call(caseForm);
+ intent.remove();
+});
+</script>
+{% else %}
+<h1>Grievance Redressal Mechanism</h1>
+<p>Quarterly monitoring · Register entries by date received · Current case status</p>
+{% for msg in get_flashed_messages() %}<p role="status">{{msg}}</p>{% endfor %}
+<form class="filters" method="get">
+<label>Year<input type="number" min="1900" max="9998" name="year" value="{{year}}" required></label>
+<div><span>Quarter</span><div class="periods">
+{% for q in range(1,5) %}<button name="quarter" value="{{q}}" {% if quarter==q %}aria-current="true"{% endif %}>Q{{q}}</button>{% endfor %}
+</div></div>
+{% if request.role=='admin' %}<a href="/grm/case/0">+ New case</a><a href="#register">Register</a><a href="#reports">Report</a><a href="#documents">Documents</a>{% endif %}
+</form>
+<h2>Q{{quarter}} {{year}} · {{months[quarter-1]}}</h2>
+<div class="tiles">
+{% for label,value in [('Entries',selected|length),('Public comments',public),('Open',selected|length-closed),('Closed',closed),('Resolved (Yes)',resolved)] %}
+<div class="tile"><small>{{label}}</small><b>{{value}}</b></div>
+{% endfor %}</div>
+<section><h2>Quarterly comparison</h2>
+{% for label,n in [('Previous quarter',previous),('Selected quarter',selected|length)] %}
+<p>{{label}} · {{n}}</p><div class="track"><div style="width:{{100*n/[1,previous,selected|length]|max}}%"></div></div>
+{% endfor %}
+<p>Register snapshot through 7 September 2026, plus portal updates. An empty quarter may indicate missing records.</p>
+{% if archived is not none %}<p class="pending">Original report · {{archived}} grievances. Register · {{selected|length}} entries. Check reporting scope and channels before approval.</p>{% endif %}
+</section>
+{% if request.role=='admin' %}
+{% macro register(rows) %}
+<div class="scroll register-grid" tabindex="0" role="region" aria-label="Grievance register">
+<table><thead>
+<tr>{% for name,start,stop in sections %}<th scope="colgroup" colspan="{{stop-start}}">{{loop.index}}. {{name}}</th>{% endfor %}</tr>
+<tr>{% for label in columns %}<th scope="col">{{label}}</th>{% endfor %}</tr>
+</thead><tbody>
+{% for r in rows %}<tr>
+{% for value in r.f[:31] %}
+{% if loop.first %}<th scope="row"><a href="/grm/case/{{r.id}}">{{value}}</a></th>
+{% else %}<td>{{value}}</td>{% endif %}
+{% endfor %}
+</tr>{% else %}<tr><td colspan="31">No register entries.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endmacro %}
+<section id="register"><h2>Grievance register · Confidential</h2>
+<p>¹ Eligibility inferred from text. Select a reference to verify and edit the case.</p>
+<div class="periods grid-menu">
+{% for name,start,stop in sections %}<button type="button" data-start="{{start}}" data-stop="{{stop}}">{{name.split(' (')[0]}}</button>{% endfor %}
+<button type="button" data-start="0" data-stop="31">All columns</button></div>
+{{register(selected)}}
+<details><summary>Open cases · All periods ({{opened|length}})</summary>{{register(opened)}}</details>
+<details><summary>All cases ({{cases|length}})</summary>{{register(cases)}}</details>
+<a href="/grm/register.xlsx">Download full register · Excel</a></section>
+<script>
+const menu=document.querySelector('.grid-menu');
+function showGroup(button){
+ const start=Number(button.dataset.start),stop=Number(button.dataset.stop);
+ for(const item of menu.children)item.setAttribute('aria-pressed',item===button);
+ document.querySelectorAll('.register-grid').forEach(grid=>{
+  const table=grid.querySelector('table');
+  table.tHead.rows[0].hidden=stop-start!==31;
+  for(const row of [table.tHead.rows[1],...table.tBodies[0].rows]){
+   Array.from(row.cells).forEach((cell,i)=>cell.hidden=i!==0&&(i<start||i>=stop));
+  }
+  table.style.minWidth=(stop-start+(start?1:0))*105+'px';
+  grid.scrollLeft=0;
+ });
+}
+for(const btn of menu.children)btn.onclick=()=>showGroup(btn);
+showGroup(menu.firstElementChild);
+</script>
+<section id="reports"><h2>Quarterly report · Q{{quarter}} {{year}}</h2>
+<p>Generate directly from the register. Saved notes override automatic recommendations and conclusions. Verify channel assignments, village totals and evidence before approval.</p>
+{% if files %}<a href="{{url_for('grm_report' ,year=year,quarter=quarter)}}">Generate Word draft &middot; Q{{quarter}} {{year}}</a>{% else %}<p>Private report templates not installed.</p>{% endif %}
+<details><summary>Optional notes and overrides</summary>
+<form class="case" method="post" action="{{url_for('grm_notes' ,year=year,quarter=quarter)}}">
+<input type="hidden" name="csrf" value="{{session.csrf}}">
+{% for label in ['Key observations','Recommendations','Conclusion'] %}
+<label>{{label}}<textarea name="n{{loop.index0}}" rows="3">{{notes[loop.index0]}}</textarea></label>
+{% endfor %}<button>Save notes</button></form>
+</details></section>
+<section id="documents"><h2>Document library</h2>
+{% for title in ['SOP','Forms & letters','Original quarterly reports'] %}
+<h3>{{title}}</h3>
+{% for name in files %}
+{% if (title=='SOP' and name.endswith('.pdf')) or (title=='Forms & letters' and name.endswith('.docx') and not name.startswith('Report')) or (title=='Original quarterly reports' and name.startswith('Report')) %}
+<p><a href="{{url_for('grm_file',name=name)}}">{{name}}</a></p>
+{% endif %}{% endfor %}{% endfor %}
+</section>
+{% endif %}
+{% endif %}

@@ -1,0 +1,57 @@
+{% if piezo %}
+<h1>Piezometer</h1>
+<p>Groundwater monitoring · GMT+08:00 · Water levels in centimetres</p>
+<form class="filters" method="get">
+<div><span>Monitoring period</span><div class="periods">
+{% for code in periods %}<a href="{{url_for('piezometer',mr=code,point=point or None,method=method,sector=sector or None)}}" {% if current_mr==code %}aria-current="true"{% endif %}>{{code}}</a>{% endfor %}
+</div></div>
+<input type="hidden" name="mr" value="{{current_mr}}">
+<label>Reading method<select name="method" onchange="this.form.requestSubmit()">
+{% for k in ['All','Logger','Manual'] %}<option {% if method==k %}selected{% endif %}>{{k}}</option>{% endfor %}</select></label>
+<label>Sector<select name="sector" onchange="this.form.elements.point.value='';this.form.requestSubmit()">
+<option value="">All sectors</option>{% for k in sectors %}<option {% if sector==k %}selected{% endif %}>{{k}}</option>{% endfor %}</select></label>
+
+<label>Piezometer ID<select name="point" onchange="this.form.requestSubmit()">
+<option value="">All points</option>{% for id in points %}<option {% if id==point %}selected{% endif %}>{{id}}</option>{% endfor %}
+</select></label>
+<a href="/project-map?mr={{current_mr}}">Project Map</a>
+</form>
+{% for msg in get_flashed_messages() %}<p role="status">{{msg}}</p>{% endfor %}
+{% if request.role!='viewer' %}
+<details class="panel" {% if not points %}open{% endif %}><summary>Upload piezometer CSV</summary>
+<p>Use the template with one reading per row. Enter local timestamps as YYYY-MM-DD HH:MM:SS and signed levels in cm. Existing readings for the same method, ID and time are skipped.</p>
+<form method="post" action="/piezometer/upload" enctype="multipart/form-data">
+<input type="hidden" name="csrf" value="{{session.csrf}}"><input type="hidden" name="mr" value="{{current_mr}}">
+<select name="method" required><option value="">Select reading method</option><option>Manual</option><option>Logger</option></select><input type="file" name="file" accept=".csv" required aria-label="Piezometer CSV"><button>Upload CSV</button>
+<a href="/static/piezometer.csv" download>Download template</a></form>
+</details>
+{% endif %}
+<div class="tiles">{% for k,rows in listings.items() %}<div class="tile"><small>{{k}} / Points with readings</small><b>{{rows|length}}</b><a href="#{{k}}">View list</a></div>{% endfor %}</div>
+<p>Separate monthly averages for manual measurements and daily logger readings. Each point has equal weight. A point can appear in both lists.</p>
+{% include 'trends.html' %}
+{% if monthly %}
+<section><h2>{{point or sector or 'All points'}} / Monthly readings</h2><div class="scroll"><table>
+<tr><th>Month</th><th>Method</th><th>Points</th><th>Readings</th><th>Mean (cm)</th><th>Min (cm)</th><th>Max (cm)</th></tr>
+{% for row in monthly %}<tr>{% for v in row %}<td>{{v}}</td>{% endfor %}</tr>{% endfor %}</table></div></section>
+{% endif %}
+{% for k,rows in listings.items() %}
+<section id="{{k}}"><h2>{{k}} / {{current_mr}}</h2>
+<div class="scroll" style="max-height:420px"><table><thead style="position:sticky;top:0"><tr><th>Piezometer</th><th>Sector</th><th>Previous ID</th><th>Logger in inventory</th><th>{{k}} readings</th><th>Map</th></tr></thead>
+{% for r in rows %}<tr><td><a href="{{url_for('piezometer',mr=current_mr,method=method,point=r.point)}}">{{r.point}}</a></td>
+<td>{{r.sector}}</td><td>{{r.old_id or '-'}}</td><td>{{r.flag}}</td><td>{{r.logs if k=='Logger' else r.manual}}</td>
+<td>{% if r.lon %}<a href="{{url_for('project_map',mr=current_mr,point=r.point)}}">Locate</a>{% else %}No coordinates{% endif %}</td></tr>
+{% else %}<tr><td colspan="6">No readings in this period.</td></tr>{% endfor %}</table></div></section>
+{% endfor %}
+{% if revisions %}
+<details class="panel"><summary>Source differences / {{revisions|length}} readings</summary>
+<p>Conflicting values are retained here for review. Levels are in cm.</p>
+<div class="scroll" style="max-height:340px"><table><tr><th>ID</th><th>Date</th><th>Method</th><th>Alternate</th><th>Source</th><th>Selected</th><th>Source</th></tr>
+{% for r in revisions %}<tr>{% for v in r %}<td>{{v}}</td>{% endfor %}</tr>{% endfor %}</table></div></details>
+{% endif %}
+{% elif asset_mode %}
+{% include 'assets.html' %}
+{% elif map_mode %}
+{% if maps_ready %}{% include 'map.html' %}{% else %}<h1>{{title}}</h1><p>Private map data not installed.</p>{% endif %}
+{% else %}
+{% include 'grm.html' %}
+{% endif %}
